@@ -1,0 +1,1443 @@
+<!DOCTYPE html>
+<html lang="ru" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>СИСТЕМА — [ БАЗА ДАННЫХ ]</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-main: #0a0c10;
+      --bg-panel: #0f131b;
+      --bg-row-hover: #161d2b;
+      --border-dim: #1e293b;
+      --neon-green: #22c55e;
+      --neon-blue: #38bdf8;
+      --neon-yellow: #eab308;
+      --neon-red: #ef4444;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      background-color: var(--bg-main);
+      color: #e2e8f0;
+      font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      background-image:
+        linear-gradient(rgba(56, 189, 248, 0.025) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(56, 189, 248, 0.025) 1px, transparent 1px);
+      background-size: 28px 28px;
+    }
+
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #0a0c10; }
+    ::-webkit-scrollbar-thumb { background: #273549; border-radius: 3px; }
+    ::-webkit-scrollbar-thumb:hover { background: #38bdf8; }
+
+    .term-box {
+      background: var(--bg-panel);
+      border: 1px solid var(--border-dim);
+    }
+
+    .term-btn {
+      transition: all 0.15s ease;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    .term-btn:active { transform: scale(0.97); }
+
+    .glow-green { box-shadow: 0 0 12px rgba(34, 197, 94, 0.14); }
+    .glow-blue { box-shadow: 0 0 12px rgba(56, 189, 248, 0.14); }
+    .glow-yellow { box-shadow: 0 0 12px rgba(234, 179, 8, 0.14); }
+    .glow-red { box-shadow: 0 0 12px rgba(239, 68, 68, 0.14); }
+
+    .badge-active {
+      color: #4ade80;
+      border: 1px solid rgba(34, 197, 94, 0.45);
+      background: rgba(34, 197, 94, 0.12);
+    }
+    .badge-frozen {
+      color: #facc15;
+      border: 1px solid rgba(234, 179, 8, 0.5);
+      background: rgba(234, 179, 8, 0.12);
+    }
+    .badge-deleted {
+      color: #f87171;
+      border: 1px solid rgba(239, 68, 68, 0.5);
+      background: rgba(239, 68, 68, 0.12);
+    }
+
+    @keyframes modalIn {
+      from { opacity: 0; transform: translateY(8px) scale(0.98); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .modal-animate { animation: modalIn 0.18s ease-out; }
+
+    #toast { transition: transform 0.22s ease, opacity 0.22s ease; }
+
+    input[type=number]::-webkit-inner-spin-button,
+    input[type=number]::-webkit-outer-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+    input[type=number] { -moz-appearance: textfield; }
+  </style>
+</head>
+<body class="antialiased selection:bg-sky-500/30 selection:text-sky-200">
+
+  <!-- ===================== ХЕДЕР ===================== -->
+  <header class="border-b border-[#1e293b] bg-[#0a0c10]/95 sticky top-0 z-30 backdrop-blur-sm">
+    <div class="max-w-7xl mx-auto px-3 sm:px-5 py-3 space-y-2.5">
+      <div class="flex flex-wrap items-center gap-2.5">
+        <span class="px-2.5 py-1 text-xs font-semibold tracking-wider text-[#22c55e] border border-[#22c55e]/60 bg-[#22c55e]/10 rounded glow-green">
+          СИСТЕМА
+        </span>
+        <h1 class="px-3 py-1 text-sm sm:text-base font-bold tracking-widest text-[#38bdf8] border border-[#38bdf8]/60 bg-[#38bdf8]/10 rounded glow-blue">
+          [ БАЗА ДАННЫХ ]
+        </h1>
+        <span class="px-2 py-0.5 text-[10px] sm:text-xs font-semibold text-slate-400 border border-[#1e293b] bg-[#0f131b] rounded">
+          VIRTUAL 1M ENGINE
+        </span>
+      </div>
+
+      <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] sm:text-xs">
+        <div class="flex flex-wrap items-center gap-2.5 sm:gap-4">
+          <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded border border-[#22c55e]/50 bg-[#22c55e]/10 text-[#22c55e] font-medium">
+            <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="currentColor">
+              <path d="M19.35 10.04A7.49 7.49 0 0 0 12 4C9.11 4 6.6 5.64 5.35 8.04A5.994 5.994 0 0 0 0 14c0 3.31 2.69 6 6 6h13c2.76 0 5-2.24 5-5 0-2.64-2.05-4.78-4.65-4.96z"/>
+            </svg>
+            <span>СИНХРОНИЗИРОВАНО</span>
+          </div>
+          <div class="text-slate-400 tracking-wide">
+            СЕССИЯ: <span id="headerSession" class="text-slate-100 font-semibold">OP-ADM-01</span>
+          </div>
+          <div class="hidden sm:inline-flex items-center gap-1.5 text-slate-400">
+            <span id="headerStatusDot" class="w-2 h-2 rounded-full bg-[#22c55e]"></span>
+            <span id="headerStatusText" class="text-[#22c55e] font-medium">ОНЛАЙН</span>
+          </div>
+        </div>
+
+        <button id="profileBtn" type="button"
+          class="term-btn px-3 py-1.5 rounded border border-[#38bdf8]/60 bg-[#38bdf8]/10 hover:bg-[#38bdf8]/20 text-[#38bdf8] font-semibold">
+          МОЙ ПРОФИЛЬ
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ===================== ОСНОВНОЙ КОНТЕНТ ===================== -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-5 py-4 space-y-4">
+
+    <!-- ПАНЕЛЬ УПРАВЛЕНИЯ -->
+    <section class="space-y-2.5">
+      <div class="relative">
+        <svg class="w-4 h-4 text-slate-500 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z"/>
+        </svg>
+        <input id="searchInput" type="text"
+          placeholder="Поиск (@username, ник, ID или #номер записи)..."
+          class="w-full pl-9 pr-4 py-2.5 bg-[#0d1118] border border-[#1e293b] focus:border-[#38bdf8] focus:outline-none rounded text-sm text-slate-100 placeholder-slate-500">
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+        <select id="statusFilter"
+          class="w-full px-3 py-2.5 bg-[#0d1118] border border-[#1e293b] focus:border-[#38bdf8] focus:outline-none rounded text-sm text-slate-100 cursor-pointer">
+          <option value="ALL">Все статусы</option>
+          <option value="Активный">Активный</option>
+          <option value="Замороженный">Замороженный</option>
+          <option value="Удалённый">Удалённый</option>
+        </select>
+
+        <button id="addBtn" type="button"
+          class="term-btn glow-green w-full py-2.5 px-4 rounded border border-[#22c55e]/70 bg-[#22c55e]/15 hover:bg-[#22c55e]/25 text-[#4ade80] font-semibold text-xs sm:text-sm">
+          + ДОБАВИТЬ АККАУНТ
+        </button>
+      </div>
+
+      <div class="grid grid-cols-3 gap-2">
+        <button id="backupBtn" type="button"
+          class="term-btn py-2 px-2 rounded border border-[#eab308]/70 bg-[#eab308]/10 hover:bg-[#eab308]/20 text-[#facc15] font-semibold text-[11px] sm:text-xs flex items-center justify-center gap-1.5">
+          <span>💾</span> БЭКАП
+        </button>
+        <label for="importInput"
+          class="term-btn py-2 px-2 rounded border border-[#38bdf8]/60 bg-[#131926] hover:bg-[#38bdf8]/20 text-slate-200 hover:text-[#38bdf8] font-semibold text-[11px] sm:text-xs flex items-center justify-center gap-1.5 cursor-pointer">
+          <span>📂</span> ОТКРЫТЬ
+          <input id="importInput" type="file" accept=".json,application/json" class="hidden">
+        </label>
+        <button id="clearBtn" type="button"
+          class="term-btn py-2 px-2 rounded border border-[#ef4444]/70 bg-[#ef4444]/10 hover:bg-[#ef4444]/20 text-[#f87171] font-semibold text-[11px] sm:text-xs flex items-center justify-center gap-1.5">
+          <span>⚠️</span> ОЧИСТИТЬ
+        </button>
+      </div>
+    </section>
+
+    <!-- 4 КАРТОЧКИ СТАТИСТИКИ -->
+    <section class="grid grid-cols-2 lg:grid-cols-4 border border-[#1e293b] bg-[#0d1118] rounded overflow-hidden">
+      <div class="p-3.5 sm:p-4 border-r border-b lg:border-b-0 border-[#1e293b]">
+        <div class="text-[10px] sm:text-xs text-slate-400 tracking-wider uppercase mb-1">ВСЕГО В БАЗЕ</div>
+        <div id="statTotal" class="text-xl sm:text-2xl font-bold text-[#38bdf8] tracking-wider">1 000 000</div>
+      </div>
+      <div class="p-3.5 sm:p-4 border-b lg:border-b-0 lg:border-r border-[#1e293b]">
+        <div class="text-[10px] sm:text-xs text-slate-400 tracking-wider uppercase mb-1">АКТИВНЫЕ</div>
+        <div id="statActive" class="text-xl sm:text-2xl font-bold text-[#22c55e] tracking-wider">0</div>
+      </div>
+      <div class="p-3.5 sm:p-4 border-r border-[#1e293b]">
+        <div class="text-[10px] sm:text-xs text-slate-400 tracking-wider uppercase mb-1">ЗАМОРОЖЕННЫЕ</div>
+        <div id="statFrozen" class="text-xl sm:text-2xl font-bold text-[#eab308] tracking-wider">0</div>
+      </div>
+      <div class="p-3.5 sm:p-4">
+        <div class="text-[10px] sm:text-xs text-slate-400 tracking-wider uppercase mb-1">УДАЛЁННЫЕ</div>
+        <div id="statDeleted" class="text-xl sm:text-2xl font-bold text-[#ef4444] tracking-wider">0</div>
+      </div>
+    </section>
+
+    <!-- ИНФО-СТРОКА О РЕЖИМЕ ПРОСМОТРА -->
+    <div id="modeBanner" class="hidden text-[11px] sm:text-xs px-3 py-2 rounded border border-[#38bdf8]/40 bg-[#38bdf8]/10 text-[#38bdf8] flex flex-wrap items-center justify-between gap-2">
+      <span id="modeBannerText">Режим поиска</span>
+      <button id="clearSearchBtn" type="button" class="underline hover:text-white uppercase font-semibold">Сбросить</button>
+    </div>
+
+    <!-- ТАБЛИЦА АККАУНТОВ -->
+    <section class="term-box rounded overflow-hidden">
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse min-w-[580px]">
+          <thead>
+            <tr class="border-b border-[#1e293b] bg-[#0c1017] text-[11px] text-slate-400 uppercase tracking-wider">
+              <th class="py-2.5 px-3 font-medium whitespace-nowrap">ID</th>
+              <th class="py-2.5 px-3 font-medium whitespace-nowrap">НИК</th>
+              <th class="py-2.5 px-3 font-medium whitespace-nowrap">ЮЗЕРНЕЙМ</th>
+              <th class="py-2.5 px-3 font-medium whitespace-nowrap">СТАТУС</th>
+            </tr>
+          </thead>
+          <tbody id="tableBody" class="divide-y divide-[#1e293b]/70 text-xs sm:text-sm"></tbody>
+        </table>
+      </div>
+      <div id="emptyState" class="hidden py-10 px-4 text-center text-slate-500 text-sm">
+        [ НЕТ ЗАПИСЕЙ ПО УКАЗАННЫМ ПАРАМЕТРАМ ]
+      </div>
+    </section>
+  </main>
+
+  <!-- ===================== ФУТЕР С ПАГИНАЦИЕЙ ===================== -->
+  <footer class="border-t border-[#1e293b] bg-[#0a0c10]/95 sticky bottom-0 z-20 backdrop-blur-sm">
+    <div class="max-w-7xl mx-auto px-3 sm:px-5 py-2.5 flex flex-col md:flex-row items-center justify-between gap-2 text-xs">
+      <div id="pagination" class="flex items-center gap-1.5 flex-wrap justify-center">
+        <button id="pageFirst" type="button" class="term-btn px-2.5 py-1 rounded border border-[#1e293b] bg-[#0f131b] text-slate-300 hover:border-[#38bdf8]/60 hover:text-[#38bdf8] disabled:opacity-40 disabled:cursor-not-allowed">Первая</button>
+        <button id="pagePrev" type="button" class="term-btn px-2.5 py-1 rounded border border-[#1e293b] bg-[#0f131b] text-slate-300 hover:border-[#38bdf8]/60 hover:text-[#38bdf8] disabled:opacity-40 disabled:cursor-not-allowed">Назад</button>
+        <form id="pageJumpForm" class="inline-flex items-center gap-1.5 mx-1">
+          <span class="text-slate-400">Стр.</span>
+          <input id="pageJumpInput" type="number" min="1" value="1"
+            class="w-20 px-2 py-1 text-center bg-[#0d1118] border border-[#1e293b] focus:border-[#38bdf8] focus:outline-none rounded text-slate-100 text-xs">
+          <span class="text-slate-400">из <span id="totalPagesLabel" class="text-slate-200 font-semibold">40 000</span></span>
+        </form>
+        <button id="pageNext" type="button" class="term-btn px-2.5 py-1 rounded border border-[#1e293b] bg-[#0f131b] text-slate-300 hover:border-[#38bdf8]/60 hover:text-[#38bdf8] disabled:opacity-40 disabled:cursor-not-allowed">Далее</button>
+        <button id="pageLast" type="button" class="term-btn px-2.5 py-1 rounded border border-[#1e293b] bg-[#0f131b] text-slate-300 hover:border-[#38bdf8]/60 hover:text-[#38bdf8] disabled:opacity-40 disabled:cursor-not-allowed">Последняя</button>
+      </div>
+      <div class="text-[11px] sm:text-xs font-medium tracking-wide whitespace-nowrap">
+        <span class="text-slate-400">Шифрование:</span>
+        <span class="text-[#38bdf8]">AES-256</span>
+        <span class="text-slate-600 mx-1">|</span>
+        <span id="footerStatusText" class="text-[#22c55e]">ОНЛАЙН</span>
+      </div>
+    </div>
+  </footer>
+
+  <!-- ===================== МОДАЛКА: КАРТОЧКА АККАУНТА ===================== -->
+  <div id="cardModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-xs flex items-center justify-center p-3">
+    <div class="modal-animate term-box w-full max-w-md rounded border border-[#38bdf8]/40 shadow-2xl overflow-hidden max-h-[92vh] overflow-y-auto">
+      <div class="px-4 py-3 border-b border-[#1e293b] bg-[#0c1017] flex items-center justify-between sticky top-0 z-10">
+        <h2 class="text-sm font-bold text-[#38bdf8] tracking-wider">[ КАРТОЧКА TELEGRAM ]</h2>
+        <button type="button" data-close="cardModal" class="text-slate-400 hover:text-white text-lg leading-none px-1">&times;</button>
+      </div>
+      <div class="p-4 space-y-3.5 text-xs sm:text-sm">
+        <div class="bg-[#090c11] border border-[#1e293b] rounded p-3.5 space-y-2.5">
+          <div class="flex items-center justify-between gap-2 border-b border-[#1e293b]/70 pb-2">
+            <span class="text-slate-400 text-[11px] uppercase tracking-wider">Юз</span>
+            <span id="cardUsername" class="text-[#38bdf8] font-semibold text-sm"></span>
+          </div>
+          <div class="flex items-center justify-between gap-2 border-b border-[#1e293b]/70 pb-2">
+            <span class="text-slate-400 text-[11px] uppercase tracking-wider">ID</span>
+            <span id="cardId" class="font-bold text-slate-100 tracking-wider"></span>
+          </div>
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-slate-400 text-[11px] uppercase tracking-wider">Ник</span>
+            <span id="cardNick" class="font-bold text-white text-base tracking-wide"></span>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-[#1e293b]/80 pb-3">
+          <div>
+            <span class="text-slate-400 text-[11px] tracking-wider uppercase block mb-1">Текущий статус</span>
+            <span id="cardStatusBadge" class="inline-block px-2.5 py-0.5 rounded text-xs font-semibold"></span>
+            <div id="cardFreezeInfo" class="hidden text-[11px] text-[#facc15] mt-1"></div>
+            <div id="cardReasonInfo" class="hidden text-[11px] mt-1 font-medium"></div>
+          </div>
+          <button id="openEditModalBtn" type="button"
+            class="term-btn px-3 py-1.5 rounded border border-[#38bdf8]/60 bg-[#38bdf8]/10 hover:bg-[#38bdf8]/20 text-[#38bdf8] font-semibold text-[11px]">
+            ✏️ РЕДАКТИРОВАТЬ
+          </button>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
+          <button id="deleteAccountBtn" type="button"
+            class="term-btn glow-red py-2.5 px-3 rounded border border-[#ef4444]/80 bg-[#ef4444]/15 hover:bg-[#ef4444]/25 text-[#f87171] font-bold text-xs flex items-center justify-center gap-1.5">
+            🗑️ DELETE ACCOUNT
+          </button>
+          <button id="openFreezePickerBtn" type="button"
+            class="term-btn glow-yellow py-2.5 px-3 rounded border border-[#eab308]/80 bg-[#eab308]/15 hover:bg-[#eab308]/25 text-[#facc15] font-bold text-xs flex items-center justify-center gap-1.5">
+            ❄️ ЗАМОРОЖЕННЫЙ АККАУНТ
+          </button>
+        </div>
+
+        <!-- Выбор причины удаления -->
+        <div id="deletePickerPanel" class="hidden rounded border border-[#ef4444]/45 bg-[#0c1017] p-3.5 space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-[11px] font-bold text-[#f87171] uppercase tracking-wider">Причина удаления:</span>
+            <span id="selectedDeleteReasonPreview" class="text-[11px] text-red-300 font-medium truncate max-w-[55%]">Нарушение правил</span>
+          </div>
+
+          <div class="grid grid-cols-2 gap-1.5">
+            <button type="button" data-del-reason="Спам / флуд" class="del-reason-opt term-btn py-2 px-1.5 rounded border border-[#1e293b] bg-[#090c11] text-slate-200 text-[10px] font-medium hover:border-[#ef4444]">Спам / флуд</button>
+            <button type="button" data-del-reason="Подозрительная активность" class="del-reason-opt term-btn py-2 px-1.5 rounded border border-[#1e293b] bg-[#090c11] text-slate-200 text-[10px] font-medium hover:border-[#ef4444]">Подозрительная активность</button>
+            <button type="button" data-del-reason="Жалоба пользователей" class="del-reason-opt term-btn py-2 px-1.5 rounded border border-[#1e293b] bg-[#090c11] text-slate-200 text-[10px] font-medium hover:border-[#ef4444]">Жалоба пользователей</button>
+            <button type="button" data-del-reason="Нарушение правил" class="del-reason-opt term-btn py-2 px-1.5 rounded border border-[#1e293b] bg-[#090c11] text-slate-200 text-[10px] font-medium hover:border-[#ef4444]">Нарушение правил</button>
+          </div>
+
+          <div>
+            <label for="customDeleteReason" class="block text-[11px] text-slate-400 mb-1">Своя причина:</label>
+            <input id="customDeleteReason" type="text" placeholder="Введите свою причину..."
+              class="w-full px-2.5 py-1.5 bg-[#090c11] border border-[#1e293b] focus:border-[#ef4444] focus:outline-none rounded text-slate-100 text-xs">
+          </div>
+
+          <div class="grid grid-cols-2 gap-2 pt-1">
+            <button id="confirmDeleteBtn" type="button"
+              class="term-btn py-2 px-2 rounded border border-[#ef4444]/80 bg-[#ef4444]/20 hover:bg-[#ef4444]/30 text-[#fca5a5] font-bold text-[10px]">
+              ПОДТВЕРДИТЬ УДАЛЕНИЕ
+            </button>
+            <button id="cancelDeleteBtn" type="button"
+              class="term-btn py-2 px-2 rounded border border-[#1e293b] bg-slate-800/80 hover:bg-slate-700 text-slate-300 font-semibold text-[10px]">
+              ОТМЕНА
+            </button>
+          </div>
+        </div>
+
+        <!-- Выбор срока и причины заморозки -->
+        <div id="freezePickerPanel" class="hidden rounded border border-[#eab308]/45 bg-[#0c1017] p-3.5 space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-[11px] font-bold text-[#facc15] uppercase tracking-wider">Срок заморозки:</span>
+            <span id="selectedDurationPreview" class="text-[11px] text-[#38bdf8] font-medium">1 мес.</span>
+          </div>
+
+          <div class="grid grid-cols-3 gap-1.5">
+            <button type="button" data-months="1" class="freeze-opt term-btn py-2 px-1.5 rounded border border-[#1e293b] bg-[#090c11] text-slate-200 text-[11px] font-medium hover:border-[#eab308]">1 месяц</button>
+            <button type="button" data-months="2" class="freeze-opt term-btn py-2 px-1.5 rounded border border-[#1e293b] bg-[#090c11] text-slate-200 text-[11px] font-medium hover:border-[#eab308]">2 месяца</button>
+            <button type="button" data-months="3" class="freeze-opt term-btn py-2 px-1.5 rounded border border-[#1e293b] bg-[#090c11] text-slate-200 text-[11px] font-medium hover:border-[#eab308]">3 месяца</button>
+            <button type="button" data-months="6" class="freeze-opt term-btn py-2 px-1.5 rounded border border-[#1e293b] bg-[#090c11] text-slate-200 text-[11px] font-medium hover:border-[#eab308]">6 месяцев</button>
+            <button type="button" data-months="12" class="freeze-opt term-btn py-2 px-1.5 rounded border border-[#1e293b] bg-[#090c11] text-slate-200 text-[11px] font-medium hover:border-[#eab308]">1 год</button>
+            <button type="button" data-months="forever" class="freeze-opt term-btn py-2 px-1.5 rounded border border-[#1e293b] bg-[#090c11] text-slate-200 text-[11px] font-medium hover:border-[#eab308]">Навсегда</button>
+          </div>
+
+          <div class="flex items-center gap-2 pt-1">
+            <label for="customFreezeMonths" class="text-[11px] text-slate-400 whitespace-nowrap">Свой срок (мес.):</label>
+            <input id="customFreezeMonths" type="number" min="1" max="1200" placeholder="Напр. 5"
+              class="w-full px-2.5 py-1.5 bg-[#090c11] border border-[#1e293b] focus:border-[#eab308] focus:outline-none rounded text-slate-100 text-xs">
+          </div>
+
+          <div class="pt-2 border-t border-[#1e293b]/80 space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-[11px] font-bold text-[#facc15] uppercase tracking-wider">Причина заморозки:</span>
+              <span id="selectedFreezeReasonPreview" class="text-[11px] text-amber-300 font-medium truncate max-w-[55%]">Спам / флуд</span>
+            </div>
+
+            <div class="grid grid-cols-2 gap-1.5">
+              <button type="button" data-freeze-reason="Спам / флуд" class="freeze-reason-opt term-btn py-2 px-1.5 rounded border border-[#1e293b] bg-[#090c11] text-slate-200 text-[10px] font-medium hover:border-[#eab308]">Спам / флуд</button>
+              <button type="button" data-freeze-reason="Подозрительная активность" class="freeze-reason-opt term-btn py-2 px-1.5 rounded border border-[#1e293b] bg-[#090c11] text-slate-200 text-[10px] font-medium hover:border-[#eab308]">Подозрительная активность</button>
+              <button type="button" data-freeze-reason="Жалоба пользователей" class="freeze-reason-opt term-btn py-2 px-1.5 rounded border border-[#1e293b] bg-[#090c11] text-slate-200 text-[10px] font-medium hover:border-[#eab308]">Жалоба пользователей</button>
+              <button type="button" data-freeze-reason="Нарушение правил" class="freeze-reason-opt term-btn py-2 px-1.5 rounded border border-[#1e293b] bg-[#090c11] text-slate-200 text-[10px] font-medium hover:border-[#eab308]">Нарушение правил</button>
+            </div>
+
+            <div>
+              <label for="customFreezeReason" class="block text-[11px] text-slate-400 mb-1">Своя причина:</label>
+              <input id="customFreezeReason" type="text" placeholder="Введите свою причину..."
+                class="w-full px-2.5 py-1.5 bg-[#090c11] border border-[#1e293b] focus:border-[#eab308] focus:outline-none rounded text-slate-100 text-xs">
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2 pt-1">
+            <button id="confirmFreezeBtn" type="button"
+              class="term-btn py-2 px-2 rounded border border-[#eab308]/80 bg-[#eab308]/20 hover:bg-[#eab308]/30 text-[#fde047] font-bold text-[10px]">
+              ПОДТВЕРДИТЬ ЗАМОРОЗКУ
+            </button>
+            <button id="cancelFreezeBtn" type="button"
+              class="term-btn py-2 px-2 rounded border border-[#1e293b] bg-slate-800/80 hover:bg-slate-700 text-slate-300 font-semibold text-[10px]">
+              ОТМЕНА
+            </button>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[#1e293b]/70">
+          <button id="restoreAccountBtn" type="button"
+            class="hidden term-btn px-3 py-1.5 rounded border border-[#22c55e]/60 bg-[#22c55e]/15 hover:bg-[#22c55e]/25 text-[#4ade80] font-semibold text-[11px]">
+            ↺ ВОССТАНОВИТЬ АККАУНТ
+          </button>
+          <button id="purgeRecordBtn" type="button"
+            class="text-[11px] text-slate-500 hover:text-[#ef4444] underline underline-offset-4 transition-colors ml-auto">
+            УДАЛИТЬ ИЗ БАЗЫ
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================== МОДАЛКА: ДОБАВИТЬ АККАУНТ ===================== -->
+  <div id="addModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-xs flex items-center justify-center p-3">
+    <form id="addForm" class="modal-animate term-box w-full max-w-md rounded border border-[#22c55e]/45 shadow-2xl overflow-hidden">
+      <div class="px-4 py-3 border-b border-[#1e293b] bg-[#0c1017] flex items-center justify-between">
+        <h2 class="text-sm font-bold text-[#22c55e] tracking-wider">[ + ДОБАВИТЬ АККАУНТ ]</h2>
+        <button type="button" data-close="addModal" class="text-slate-400 hover:text-white text-lg leading-none px-1">&times;</button>
+      </div>
+      <div class="p-4 space-y-3 text-xs sm:text-sm">
+        <div>
+          <label for="newUsername" class="block text-[11px] text-slate-400 mb-1">ЮЗЕРНЕЙМ (@username) *</label>
+          <input id="newUsername" type="text" required placeholder="@ghost_UA"
+            class="w-full px-3 py-2 bg-[#090c11] border border-[#1e293b] focus:border-[#22c55e] focus:outline-none rounded text-slate-100">
+        </div>
+        <div>
+          <label for="newNick" class="block text-[11px] text-slate-400 mb-1">НИК *</label>
+          <input id="newNick" type="text" required placeholder="Ghost UA"
+            class="w-full px-3 py-2 bg-[#090c11] border border-[#1e293b] focus:border-[#22c55e] focus:outline-none rounded text-slate-100">
+        </div>
+        <div>
+          <label for="newId" class="block text-[11px] text-slate-400 mb-1">TELEGRAM ID *</label>
+          <div class="flex gap-2">
+            <input id="newId" type="text" required placeholder="5194827301"
+              class="flex-1 px-3 py-2 bg-[#090c11] border border-[#1e293b] focus:border-[#22c55e] focus:outline-none rounded text-slate-100">
+            <button id="genIdBtn" type="button"
+              class="term-btn px-3 py-2 rounded border border-[#38bdf8]/60 bg-[#38bdf8]/10 hover:bg-[#38bdf8]/20 text-[#38bdf8] font-semibold text-[11px] whitespace-nowrap">
+              АВТО ID
+            </button>
+          </div>
+        </div>
+        <div>
+          <label for="newStatus" class="block text-[11px] text-slate-400 mb-1">СТАТУС</label>
+          <select id="newStatus"
+            class="w-full px-3 py-2 bg-[#090c11] border border-[#1e293b] focus:border-[#22c55e] focus:outline-none rounded text-slate-100">
+            <option value="Активный">Активный</option>
+            <option value="Замороженный">Замороженный</option>
+            <option value="Удалённый">Удалённый</option>
+          </select>
+        </div>
+        <div class="flex items-center gap-2 pt-2">
+          <button type="submit"
+            class="term-btn flex-1 py-2.5 px-3 rounded border border-[#22c55e]/70 bg-[#22c55e]/15 hover:bg-[#22c55e]/25 text-[#4ade80] font-semibold text-xs">
+            ДОБАВИТЬ В БАЗУ
+          </button>
+          <button type="button" data-close="addModal"
+            class="term-btn py-2.5 px-3 rounded border border-[#1e293b] bg-slate-800/70 hover:bg-slate-700 text-slate-300 font-semibold text-xs">
+            ОТМЕНА
+          </button>
+        </div>
+      </div>
+    </form>
+  </div>
+
+  <!-- ===================== МОДАЛКА: РЕДАКТИРОВАТЬ АККАУНТ ===================== -->
+  <div id="editModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-xs flex items-center justify-center p-3">
+    <form id="editForm" class="modal-animate term-box w-full max-w-md rounded border border-[#38bdf8]/45 shadow-2xl overflow-hidden">
+      <div class="px-4 py-3 border-b border-[#1e293b] bg-[#0c1017] flex items-center justify-between">
+        <h2 class="text-sm font-bold text-[#38bdf8] tracking-wider">[ РЕДАКТИРОВАТЬ АККАУНТ ]</h2>
+        <button type="button" data-close="editModal" class="text-slate-400 hover:text-white text-lg leading-none px-1">&times;</button>
+      </div>
+      <div class="p-4 space-y-3 text-xs sm:text-sm">
+        <div>
+          <label for="editUsername" class="block text-[11px] text-slate-400 mb-1">ЮЗЕРНЕЙМ (@username) *</label>
+          <input id="editUsername" type="text" required
+            class="w-full px-3 py-2 bg-[#090c11] border border-[#1e293b] focus:border-[#38bdf8] focus:outline-none rounded text-slate-100">
+        </div>
+        <div>
+          <label for="editNick" class="block text-[11px] text-slate-400 mb-1">НИК *</label>
+          <input id="editNick" type="text" required
+            class="w-full px-3 py-2 bg-[#090c11] border border-[#1e293b] focus:border-[#38bdf8] focus:outline-none rounded text-slate-100">
+        </div>
+        <div>
+          <label for="editId" class="block text-[11px] text-slate-400 mb-1">TELEGRAM ID</label>
+          <input id="editId" type="text" readonly
+            class="w-full px-3 py-2 bg-[#090c11]/60 border border-[#1e293b] rounded text-slate-400 cursor-not-allowed">
+        </div>
+        <div class="flex items-center gap-2 pt-2">
+          <button type="submit"
+            class="term-btn flex-1 py-2.5 px-3 rounded border border-[#38bdf8]/70 bg-[#38bdf8]/15 hover:bg-[#38bdf8]/25 text-[#38bdf8] font-semibold text-xs">
+            СОХРАНИТЬ ИЗМЕНЕНИЯ
+          </button>
+          <button type="button" data-close="editModal"
+            class="term-btn py-2.5 px-3 rounded border border-[#1e293b] bg-slate-800/70 hover:bg-slate-700 text-slate-300 font-semibold text-xs">
+            ОТМЕНА
+          </button>
+        </div>
+      </div>
+    </form>
+  </div>
+
+  <!-- ===================== МОДАЛКА: МОЙ ПРОФИЛЬ ===================== -->
+  <div id="profileModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-xs flex items-center justify-center p-3">
+    <form id="profileForm" class="modal-animate term-box w-full max-w-sm rounded border border-[#38bdf8]/45 shadow-2xl overflow-hidden">
+      <div class="px-4 py-3 border-b border-[#1e293b] bg-[#0c1017] flex items-center justify-between">
+        <h2 class="text-sm font-bold text-[#38bdf8] tracking-wider">[ ПРОФИЛЬ ОПЕРАТОРА ]</h2>
+        <button type="button" data-close="profileModal" class="text-slate-400 hover:text-white text-lg leading-none px-1">&times;</button>
+      </div>
+      <div class="p-4 space-y-3 text-xs sm:text-sm">
+        <div>
+          <label for="profName" class="block text-[11px] text-slate-400 mb-1">ИМЯ ОПЕРАТОРА *</label>
+          <input id="profName" type="text" required placeholder="Администратор"
+            class="w-full px-3 py-2 bg-[#090c11] border border-[#1e293b] focus:border-[#38bdf8] focus:outline-none rounded text-slate-100">
+        </div>
+        <div>
+          <label for="profSession" class="block text-[11px] text-slate-400 mb-1">КОД СЕССИИ *</label>
+          <input id="profSession" type="text" required placeholder="OP-ADM-01"
+            class="w-full px-3 py-2 bg-[#090c11] border border-[#1e293b] focus:border-[#38bdf8] focus:outline-none rounded text-slate-100 uppercase">
+        </div>
+        <div>
+          <label for="profRole" class="block text-[11px] text-slate-400 mb-1">РОЛЬ *</label>
+          <input id="profRole" type="text" required placeholder="ROOT / АДМИН"
+            class="w-full px-3 py-2 bg-[#090c11] border border-[#1e293b] focus:border-[#38bdf8] focus:outline-none rounded text-slate-100">
+        </div>
+        <div>
+          <label for="profStatus" class="block text-[11px] text-slate-400 mb-1">СТАТУС</label>
+          <select id="profStatus"
+            class="w-full px-3 py-2 bg-[#090c11] border border-[#1e293b] focus:border-[#38bdf8] focus:outline-none rounded text-slate-100">
+            <option value="ОНЛАЙН">ОНЛАЙН</option>
+            <option value="СКРЫТ">СКРЫТ</option>
+          </select>
+        </div>
+        <div class="flex items-center gap-2 pt-2">
+          <button type="submit"
+            class="term-btn flex-1 py-2.5 px-3 rounded border border-[#38bdf8]/70 bg-[#38bdf8]/15 hover:bg-[#38bdf8]/25 text-[#38bdf8] font-semibold text-xs">
+            СОХРАНИТЬ ПРОФИЛЬ
+          </button>
+          <button type="button" data-close="profileModal"
+            class="term-btn py-2.5 px-3 rounded border border-[#1e293b] bg-slate-800/70 hover:bg-slate-700 text-slate-300 font-semibold text-xs">
+            ОТМЕНА
+          </button>
+        </div>
+      </div>
+    </form>
+  </div>
+
+  <!-- ===================== МОДАЛКА: ОЧИСТИТЬ ===================== -->
+  <div id="clearModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-xs flex items-center justify-center p-3">
+    <div class="modal-animate term-box w-full max-w-sm rounded border border-[#ef4444]/50 shadow-2xl overflow-hidden">
+      <div class="px-4 py-3 border-b border-[#1e293b] bg-[#0c1017] flex items-center justify-between">
+        <h2 class="text-sm font-bold text-[#ef4444] tracking-wider">[ ПОДТВЕРЖДЕНИЕ ]</h2>
+        <button type="button" data-close="clearModal" class="text-slate-400 hover:text-white text-lg leading-none px-1">&times;</button>
+      </div>
+      <div class="p-4 space-y-3 text-xs">
+        <p class="text-slate-300 leading-relaxed">
+          Управление локальным оверлеем изменений (1 000 000 виртуальных записей остаются в движке):
+        </p>
+        <div class="space-y-2">
+          <button id="confirmResetChangesBtn" type="button"
+            class="term-btn w-full py-2.5 rounded border border-[#eab308]/70 bg-[#eab308]/10 hover:bg-[#eab308]/20 text-[#facc15] font-semibold">
+            СБРОСИТЬ ВСЕ ИЗМЕНЕНИЯ (ЧИСТЫЕ 1M)
+          </button>
+          <button id="confirmClearCustomBtn" type="button"
+            class="term-btn w-full py-2.5 rounded border border-[#ef4444]/70 bg-[#ef4444]/15 hover:bg-[#ef4444]/25 text-[#f87171] font-semibold">
+            УДАЛИТЬ ДОБАВЛЕННЫЕ АККАУНТЫ
+          </button>
+          <button type="button" data-close="clearModal"
+            class="term-btn w-full py-2 rounded border border-[#1e293b] bg-slate-800/70 hover:bg-slate-700 text-slate-300 font-semibold">
+            ОТМЕНА
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================== ТОСТ ===================== -->
+  <div id="toast" class="fixed bottom-14 left-1/2 -translate-x-1/2 translate-y-12 opacity-0 pointer-events-none z-50 px-4 py-2 rounded border border-[#38bdf8]/60 bg-[#0f172a] text-[#38bdf8] text-xs font-medium shadow-2xl whitespace-nowrap">
+    <span id="toastMsg">OK</span>
+  </div>
+
+  <script>
+    // =========================================================================
+    // КОНСТАНТЫ И НАСТРОЙКИ
+    // =========================================================================
+    const TOTAL_VIRTUAL = 1_000_000;
+    const PAGE_SIZE = 25;
+    const OVERLAY_KEY = 'system_tg_overlay_1m_ru_v1';
+    const PROFILE_KEY = 'system_tg_profile_1m_ru_v1';
+    const UI_STATE_KEY = 'system_tg_uistate_1m_ru_v1';
+
+    const FIRST_NAMES = [
+      'ghost', 'shadow', 'cyber', 'neo', 'dark', 'frost', 'storm', 'viper', 'alex', 'dmitry',
+      'max', 'oleg', 'ivan', 'nazar', 'taras', 'andrey', 'sergey', 'bogdan', 'artem', 'denis',
+      'elena', 'anna', 'sofia', 'daria', 'irina', 'yulia', 'nata', 'kate', 'viktoria', 'mira',
+      'kripto', 'delta', 'alpha', 'omega', 'zero', 'wolf', 'raven', 'nova', 'pulse', 'phantom'
+    ];
+    const LAST_PARTS = [
+      'UA', 'RU', 'dev', 'pro', 'x', 'op', 'sec', 'tg', 'hub',
+      '01', '77', '99', '404', 'vip', 'net', 'lab', 'code', 'fox', 'sky',
+      'shevchenko', 'koval', 'bondar', 'melnik', 'tkachuk', 'lysenko', 'boyko', 'rudenko', 'moroz', 'marchenko'
+    ];
+    const NICK_TITLES = [
+      'Ghost', 'Shadow', 'Cyber', 'Александр', 'Дмитрий', 'Максим', 'Олег', 'Иван', 'Назар', 'Тарас',
+      'Андрей', 'Сергей', 'Богдан', 'Артём', 'Денис', 'Елена', 'Анна', 'София', 'Дарья', 'Ирина',
+      'Юлия', 'Наталья', 'Катя', 'Виктория', 'Шевченко', 'Коваленко', 'Бондаренко', 'Мельник', 'Ткачук', 'Лысенко'
+    ];
+
+    const BASE_FROZEN_COUNT = 150_000;
+    const BASE_DELETED_COUNT = 100_000;
+    const BASE_ACTIVE_COUNT = TOTAL_VIRTUAL - BASE_FROZEN_COUNT - BASE_DELETED_COUNT;
+
+    const DEFAULT_PROFILE = {
+      name: 'Администратор',
+      session: 'OP-ADM-01',
+      role: 'ROOT / АДМИН',
+      status: 'ОНЛАЙН'
+    };
+
+    let overlay = loadOverlay();
+    let operatorProfile = loadProfile();
+    let uiState = loadUiState();
+
+    let currentPage = uiState.currentPage || 1;
+    let activeCardRecord = null;
+    let selectedFreezeMonths = 1;
+    let selectedFreezeReason = 'Спам / флуд';
+    let selectedDeleteReason = 'Нарушение правил';
+    let lastSearchResults = null;
+
+    // =========================================================================
+    // ДЕТЕРМИНИРОВАННЫЙ PRNG И ГЕНЕРАТОР
+    // =========================================================================
+    function hashIndex(n) {
+      let x = (n + 1) ^ 0x9e3779b9;
+      x = Math.imul(x ^ (x >>> 16), 0x85ebca6b);
+      x = Math.imul(x ^ (x >>> 13), 0xc2b2ae35);
+      x = x ^ (x >>> 16);
+      return x >>> 0;
+    }
+
+    function getBaseVirtualRecord(index) {
+      if (index === 0) {
+        return {
+          id: '704918231',
+          nick: 'ghost_UA',
+          username: '@ghost_UA',
+          status: 'Активный',
+          freezeMonths: null,
+          freezeUntil: null,
+          reason: null,
+          virtualIndex: 0,
+          isCustom: false
+        };
+      }
+
+      const h1 = hashIndex(index);
+      const h2 = hashIndex(index * 7 + 13);
+      const h3 = hashIndex(index * 13 + 97);
+
+      const idNum = 500_000_000 + ((index * 2654435761) >>> 0) % 400_000_000;
+      const id = String(idNum);
+
+      const mod = index % 100;
+      let status = 'Активный';
+      let freezeMonths = null;
+      let freezeUntil = null;
+      let reason = null;
+      const defaultReasons = ['Спам / флуд', 'Подозрительная активность', 'Жалоба пользователей', 'Нарушение правил'];
+
+      if (mod >= 75 && mod < 90) {
+        status = 'Замороженный';
+        const durations = [1, 2, 3, 6, 12, 'forever'];
+        freezeMonths = durations[h2 % durations.length];
+        freezeUntil = freezeMonths === 'forever' ? 'Навсегда' : calculateFreezeDate(freezeMonths);
+        reason = defaultReasons[h3 % defaultReasons.length];
+      } else if (mod >= 90) {
+        status = 'Удалённый';
+        reason = defaultReasons[h3 % defaultReasons.length];
+      }
+
+      const nickTitle = NICK_TITLES[h1 % NICK_TITLES.length];
+      const suffix = LAST_PARTS[h2 % LAST_PARTS.length];
+      const nick = status === 'Удалённый' && (h3 % 3 === 0)
+        ? 'Deleted Account'
+        : `${nickTitle} ${suffix.toUpperCase()}`;
+
+      const fn = FIRST_NAMES[h2 % FIRST_NAMES.length];
+      const ln = LAST_PARTS[h3 % LAST_PARTS.length];
+      const username = `@${fn}_${ln}_${index}`;
+
+      return {
+        id,
+        nick,
+        username,
+        status,
+        freezeMonths,
+        freezeUntil,
+        reason,
+        virtualIndex: index,
+        isCustom: false
+      };
+    }
+
+    function getVirtualRecordWithOverlay(index) {
+      const base = getBaseVirtualRecord(index);
+      if (overlay.hiddenIdsSet.has(base.id)) return null;
+      if (overlay.overrides[base.id]) {
+        return { ...base, ...overlay.overrides[base.id], virtualIndex: index, isCustom: false };
+      }
+      return base;
+    }
+
+    // =========================================================================
+    // STORAGE (ВСЁ СОХРАНЯЕТСЯ АВТОМАТИЧЕСКИ)
+    // =========================================================================
+    function loadOverlay() {
+      try {
+        const raw = localStorage.getItem(OVERLAY_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          const customAdded = Array.isArray(parsed.customAdded) ? parsed.customAdded : [];
+          const overrides = parsed.overrides && typeof parsed.overrides === 'object' ? parsed.overrides : {};
+          const hiddenIds = Array.isArray(parsed.hiddenIds) ? parsed.hiddenIds : [];
+          return {
+            customAdded,
+            overrides,
+            hiddenIds,
+            hiddenIdsSet: new Set(hiddenIds)
+          };
+        }
+      } catch (e) {
+        console.warn('Ошибка чтения оверлея:', e);
+      }
+      return { customAdded: [], overrides: {}, hiddenIds: [], hiddenIdsSet: new Set() };
+    }
+
+    function saveOverlay() {
+      try {
+        localStorage.setItem(OVERLAY_KEY, JSON.stringify({
+          customAdded: overlay.customAdded,
+          overrides: overlay.overrides,
+          hiddenIds: overlay.hiddenIds
+        }));
+      } catch (e) {
+        showToast('Ошибка сохранения в localStorage');
+      }
+    }
+
+    function loadProfile() {
+      try {
+        const raw = localStorage.getItem(PROFILE_KEY);
+        if (raw) return { ...DEFAULT_PROFILE, ...JSON.parse(raw) };
+      } catch (e) {
+        console.warn('Ошибка чтения профиля:', e);
+      }
+      return { ...DEFAULT_PROFILE };
+    }
+
+    function saveProfile() {
+      try {
+        localStorage.setItem(PROFILE_KEY, JSON.stringify(operatorProfile));
+      } catch (e) {
+        showToast('Ошибка сохранения профиля');
+      }
+    }
+
+    function loadUiState() {
+      try {
+        const raw = localStorage.getItem(UI_STATE_KEY);
+        if (raw) return JSON.parse(raw);
+      } catch (e) {}
+      return { currentPage: 1, search: '', status: 'ALL' };
+    }
+
+    function saveUiState() {
+      try {
+        localStorage.setItem(UI_STATE_KEY, JSON.stringify({
+          currentPage,
+          search: document.getElementById('searchInput').value,
+          status: document.getElementById('statusFilter').value
+        }));
+      } catch (e) {}
+    }
+
+    // =========================================================================
+    // СТАТИСТИКА O(1)
+    // =========================================================================
+    function updateStats() {
+      let total = TOTAL_VIRTUAL + overlay.customAdded.length - overlay.hiddenIds.length;
+      let active = BASE_ACTIVE_COUNT;
+      let frozen = BASE_FROZEN_COUNT;
+      let deleted = BASE_DELETED_COUNT;
+
+      for (const c of overlay.customAdded) {
+        if (c.status === 'Активный') active++;
+        else if (c.status === 'Замороженный') frozen++;
+        else if (c.status === 'Удалённый') deleted++;
+      }
+
+      for (const id of Object.keys(overlay.overrides)) {
+        if (overlay.hiddenIdsSet.has(id)) continue;
+        const ov = overlay.overrides[id];
+        if (typeof ov.virtualIndex === 'number') {
+          const orig = getBaseVirtualRecord(ov.virtualIndex);
+          if (orig.status !== ov.status) {
+            if (orig.status === 'Активный') active--;
+            else if (orig.status === 'Замороженный') frozen--;
+            else if (orig.status === 'Удалённый') deleted--;
+
+            if (ov.status === 'Активный') active++;
+            else if (ov.status === 'Замороженный') frozen++;
+            else if (ov.status === 'Удалённый') deleted++;
+          }
+        }
+      }
+
+      for (const hid of overlay.hiddenIds) {
+        const ov = overlay.overrides[hid];
+        if (ov && ov.status) {
+          if (ov.status === 'Активный') active--;
+          else if (ov.status === 'Замороженный') frozen--;
+          else if (ov.status === 'Удалённый') deleted--;
+        } else {
+          if (active > 0) active--;
+        }
+      }
+
+      document.getElementById('statTotal').textContent = formatNumber(Math.max(0, total));
+      document.getElementById('statActive').textContent = formatNumber(Math.max(0, active));
+      document.getElementById('statFrozen').textContent = formatNumber(Math.max(0, frozen));
+      document.getElementById('statDeleted').textContent = formatNumber(Math.max(0, deleted));
+    }
+
+    // =========================================================================
+    // ВСПОМОГАТЕЛЬНЫЕ ФУНКЦИИ
+    // =========================================================================
+    function formatNumber(num) {
+      return String(num).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+    }
+
+    function normalizeUsername(val) {
+      const trimmed = val.trim();
+      if (!trimmed) return '';
+      return trimmed.startsWith('@') ? trimmed : '@' + trimmed;
+    }
+
+    function generateTelegramId() {
+      return String(Math.floor(100_000_000 + Math.random() * 899_999_999));
+    }
+
+    function getStatusBadgeClass(status) {
+      if (status === 'Удалённый') return 'badge-deleted';
+      if (status === 'Замороженный') return 'badge-frozen';
+      return 'badge-active';
+    }
+
+    function calculateFreezeDate(months) {
+      if (months === 'forever') return 'Навсегда';
+      const d = new Date();
+      d.setMonth(d.getMonth() + Number(months));
+      const dd = String(d.getDate()).padStart(2, '0');
+      const mm = String(d.getMonth() + 1).padStart(2, '0');
+      const yyyy = d.getFullYear();
+      return `${dd}.${mm}.${yyyy}`;
+    }
+
+    function formatFreezeShort(item) {
+      if (item.status !== 'Замороженный') return '';
+      if (item.freezeMonths === 'forever' || item.freezeUntil === 'Навсегда') return ' • Навсегда';
+      if (item.freezeMonths) return ` • ${item.freezeMonths} мес. (до ${item.freezeUntil || calculateFreezeDate(item.freezeMonths)})`;
+      return '';
+    }
+
+    function formatFreezeFull(item) {
+      if (item.status !== 'Замороженный') return '';
+      if (item.freezeMonths === 'forever' || item.freezeUntil === 'Навсегда') return 'Заморожено навсегда';
+      const m = item.freezeMonths || 1;
+      return `Заморожено на ${m} мес. (до ${item.freezeUntil || calculateFreezeDate(m)})`;
+    }
+
+    let toastTimer;
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      document.getElementById('toastMsg').textContent = msg;
+      toast.classList.remove('translate-y-12', 'opacity-0');
+      toast.classList.add('translate-y-0', 'opacity-100');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.remove('translate-y-0', 'opacity-100');
+        toast.classList.add('translate-y-12', 'opacity-0');
+      }, 2400);
+    }
+
+    function openModal(id) { document.getElementById(id)?.classList.remove('hidden'); }
+    function closeModal(id) { document.getElementById(id)?.classList.add('hidden'); }
+    function closeAllModals() {
+      ['cardModal', 'addModal', 'editModal', 'profileModal', 'clearModal'].forEach(closeModal);
+    }
+
+    function applyProfileToHeader() {
+      document.getElementById('headerSession').textContent = operatorProfile.session || 'OP-ADM-01';
+      const isOnline = operatorProfile.status !== 'СКРЫТ';
+      document.getElementById('headerStatusDot').className = `w-2 h-2 rounded-full ${isOnline ? 'bg-[#22c55e]' : 'bg-[#eab308]'}`;
+      const hText = document.getElementById('headerStatusText');
+      const fText = document.getElementById('footerStatusText');
+      hText.textContent = operatorProfile.status;
+      hText.className = `${isOnline ? 'text-[#22c55e]' : 'text-[#eab308]'} font-medium`;
+      fText.textContent = operatorProfile.status;
+      fText.className = isOnline ? 'text-[#22c55e]' : 'text-[#eab308]';
+    }
+
+    // =========================================================================
+    // ПОИСК, ФИЛЬТРАЦИЯ И РЕНДЕР
+    // =========================================================================
+    function getTotalPagesForAllMode() {
+      const totalItems = overlay.customAdded.length + TOTAL_VIRTUAL;
+      return Math.max(1, Math.ceil(totalItems / PAGE_SIZE));
+    }
+
+    function collectPageItems(page) {
+      const q = document.getElementById('searchInput').value.trim().toLowerCase();
+      const status = document.getElementById('statusFilter').value;
+      const banner = document.getElementById('modeBanner');
+      const bannerText = document.getElementById('modeBannerText');
+
+      if (q || status !== 'ALL') {
+        const results = [];
+        const limit = 25;
+
+        if (q.startsWith('#')) {
+          const idx = parseInt(q.slice(1), 10);
+          if (!isNaN(idx) && idx >= 0 && idx < TOTAL_VIRTUAL) {
+            const rec = getVirtualRecordWithOverlay(idx);
+            if (rec && (status === 'ALL' || rec.status === status)) results.push(rec);
+          }
+        }
+
+        for (const c of overlay.customAdded) {
+          if (results.length >= limit) break;
+          const matchStatus = status === 'ALL' || c.status === status;
+          const matchQ = !q || c.id.toLowerCase().includes(q) || c.nick.toLowerCase().includes(q) || c.username.toLowerCase().includes(q);
+          if (matchStatus && matchQ) results.push({ ...c, isCustom: true });
+        }
+
+        if (results.length < limit) {
+          for (const id of Object.keys(overlay.overrides)) {
+            if (results.length >= limit) break;
+            if (overlay.hiddenIdsSet.has(id)) continue;
+            const ov = overlay.overrides[id];
+            const matchStatus = status === 'ALL' || ov.status === status;
+            const matchQ = !q || id.toLowerCase().includes(q) || (ov.nick || '').toLowerCase().includes(q) || (ov.username || '').toLowerCase().includes(q);
+            if (matchStatus && matchQ) {
+              results.push({ ...ov, isCustom: false });
+            }
+          }
+        }
+
+        const SCAN_LIMIT = 50_000;
+        const seenIds = new Set(results.map(r => r.id));
+        if (results.length < limit) {
+          for (let i = 0; i < SCAN_LIMIT && results.length < limit; i++) {
+            const rec = getVirtualRecordWithOverlay(i);
+            if (!rec || seenIds.has(rec.id)) continue;
+            const matchStatus = status === 'ALL' || rec.status === status;
+            if (!matchStatus) continue;
+            const matchQ = !q || rec.id.toLowerCase().includes(q) || rec.nick.toLowerCase().includes(q) || rec.username.toLowerCase().includes(q);
+            if (matchQ) {
+              results.push(rec);
+              seenIds.add(rec.id);
+            }
+          }
+        }
+
+        banner.classList.remove('hidden');
+        bannerText.textContent = q
+          ? `Найдено ${results.length} совпадений (сканирование оверлея + первых 50 000 виртуальных записей)`
+          : `Фильтр «${status}»: показаны первые ${results.length} записей`;
+
+        lastSearchResults = results;
+        return { items: results, totalPages: 1 };
+      }
+
+      banner.classList.add('hidden');
+      lastSearchResults = null;
+
+      const totalPages = getTotalPagesForAllMode();
+      const safePage = Math.min(Math.max(1, page), totalPages);
+      const startGlobal = (safePage - 1) * PAGE_SIZE;
+      const items = [];
+      const customLen = overlay.customAdded.length;
+
+      for (let slot = 0; slot < PAGE_SIZE; slot++) {
+        const gIdx = startGlobal + slot;
+        if (gIdx < customLen) {
+          items.push({ ...overlay.customAdded[gIdx], isCustom: true });
+        } else {
+          const vIdx = gIdx - customLen;
+          if (vIdx >= TOTAL_VIRTUAL) break;
+          const rec = getVirtualRecordWithOverlay(vIdx);
+          if (rec) items.push(rec);
+        }
+      }
+
+      return { items, totalPages, safePage };
+    }
+
+    function render() {
+      updateStats();
+      const res = collectPageItems(currentPage);
+      if (res.safePage) currentPage = res.safePage;
+      const totalPages = res.totalPages;
+      saveUiState();
+
+      const tbody = document.getElementById('tableBody');
+      const emptyState = document.getElementById('emptyState');
+      tbody.innerHTML = '';
+
+      if (res.items.length === 0) {
+        emptyState.classList.remove('hidden');
+      } else {
+        emptyState.classList.add('hidden');
+        res.items.forEach(item => {
+          const tr = document.createElement('tr');
+          tr.className = 'hover:bg-[#161d2b] cursor-pointer transition-colors';
+          tr.innerHTML = `
+            <td class="py-2.5 px-3 text-slate-400 text-xs whitespace-nowrap">${item.id}</td>
+            <td class="py-2.5 px-3 text-slate-100 font-semibold whitespace-nowrap">${item.nick}</td>
+            <td class="py-2.5 px-3 text-[#38bdf8] whitespace-nowrap">${item.username}</td>
+            <td class="py-2.5 px-3 whitespace-nowrap">
+              <span class="inline-block px-2 py-0.5 rounded text-[11px] font-medium ${getStatusBadgeClass(item.status)}">
+                ${item.status}${formatFreezeShort(item)}
+              </span>
+            </td>
+          `;
+          tr.addEventListener('click', () => openCard(item));
+          tbody.appendChild(tr);
+        });
+      }
+
+      document.getElementById('pageJumpInput').value = currentPage;
+      document.getElementById('pageJumpInput').max = totalPages;
+      document.getElementById('totalPagesLabel').textContent = formatNumber(totalPages);
+      document.getElementById('pageFirst').disabled = currentPage <= 1 || lastSearchResults !== null;
+      document.getElementById('pagePrev').disabled = currentPage <= 1 || lastSearchResults !== null;
+      document.getElementById('pageNext').disabled = currentPage >= totalPages || lastSearchResults !== null;
+      document.getElementById('pageLast').disabled = currentPage >= totalPages || lastSearchResults !== null;
+    }
+
+    // =========================================================================
+    // КАРТОЧКА АККАУНТА И ЗАМОРОЗКА
+    // =========================================================================
+    function setFreezePickerSelection(val) {
+      selectedFreezeMonths = val;
+      document.querySelectorAll('.freeze-opt').forEach(btn => {
+        const isActive = String(btn.dataset.months) === String(val);
+        btn.className = isActive
+          ? 'freeze-opt term-btn py-2 px-1.5 rounded border border-[#eab308] bg-[#eab308]/25 text-[#fde047] text-[11px] font-bold'
+          : 'freeze-opt term-btn py-2 px-1.5 rounded border border-[#1e293b] bg-[#090c11] text-slate-200 text-[11px] font-medium hover:border-[#eab308]';
+      });
+      document.getElementById('selectedDurationPreview').textContent =
+        val === 'forever' ? 'Навсегда' : `${val} мес. (до ${calculateFreezeDate(val)})`;
+    }
+
+    function setFreezeReasonSelection(val) {
+      selectedFreezeReason = val;
+      document.querySelectorAll('.freeze-reason-opt').forEach(btn => {
+        const isActive = btn.dataset.freezeReason === val;
+        btn.className = isActive
+          ? 'freeze-reason-opt term-btn py-2 px-1.5 rounded border border-[#eab308] bg-[#eab308]/25 text-[#fde047] text-[10px] font-bold'
+          : 'freeze-reason-opt term-btn py-2 px-1.5 rounded border border-[#1e293b] bg-[#090c11] text-slate-200 text-[10px] font-medium hover:border-[#eab308]';
+      });
+      document.getElementById('selectedFreezeReasonPreview').textContent = val;
+    }
+
+    function setDeleteReasonSelection(val) {
+      selectedDeleteReason = val;
+      document.querySelectorAll('.del-reason-opt').forEach(btn => {
+        const isActive = btn.dataset.delReason === val;
+        btn.className = isActive
+          ? 'del-reason-opt term-btn py-2 px-1.5 rounded border border-[#ef4444] bg-[#ef4444]/25 text-[#fca5a5] text-[10px] font-bold'
+          : 'del-reason-opt term-btn py-2 px-1.5 rounded border border-[#1e293b] bg-[#090c11] text-slate-200 text-[10px] font-medium hover:border-[#ef4444]';
+      });
+      document.getElementById('selectedDeleteReasonPreview').textContent = val;
+    }
+
+    function syncCardUI(item) {
+      document.getElementById('cardId').textContent = item.id;
+      document.getElementById('cardNick').textContent = item.nick;
+      document.getElementById('cardUsername').textContent = item.username;
+
+      const badge = document.getElementById('cardStatusBadge');
+      badge.textContent = item.status;
+      badge.className = `inline-block px-2.5 py-0.5 rounded text-xs font-semibold ${getStatusBadgeClass(item.status)}`;
+
+      const freezeInfo = document.getElementById('cardFreezeInfo');
+      if (item.status === 'Замороженный') {
+        freezeInfo.textContent = formatFreezeFull(item);
+        freezeInfo.classList.remove('hidden');
+      } else {
+        freezeInfo.classList.add('hidden');
+      }
+
+      const reasonInfo = document.getElementById('cardReasonInfo');
+      if (item.reason && (item.status === 'Замороженный' || item.status === 'Удалённый')) {
+        reasonInfo.textContent = `Причина: ${item.reason}`;
+        reasonInfo.className = item.status === 'Удалённый'
+          ? 'text-[11px] mt-1 font-medium text-[#f87171]'
+          : 'text-[11px] mt-1 font-medium text-[#facc15]';
+        reasonInfo.classList.remove('hidden');
+      } else {
+        reasonInfo.classList.add('hidden');
+      }
+
+      document.getElementById('openFreezePickerBtn').innerHTML =
+        item.status === 'Замороженный' ? '⏱️ ИЗМЕНИТЬ СРОК' : '❄️ ЗАМОРОЖЕННЫЙ АККАУНТ';
+
+      const restoreBtn = document.getElementById('restoreAccountBtn');
+      if (item.status === 'Активный') restoreBtn.classList.add('hidden');
+      else restoreBtn.classList.remove('hidden');
+    }
+
+    function persistRecordChange(updatedItem) {
+      if (updatedItem.isCustom) {
+        const idx = overlay.customAdded.findIndex(c => c.id === updatedItem.id);
+        if (idx !== -1) overlay.customAdded[idx] = { ...updatedItem };
+      } else {
+        overlay.overrides[updatedItem.id] = {
+          id: updatedItem.id,
+          nick: updatedItem.nick,
+          username: updatedItem.username,
+          status: updatedItem.status,
+          freezeMonths: updatedItem.freezeMonths,
+          freezeUntil: updatedItem.freezeUntil,
+          reason: updatedItem.reason || null,
+          virtualIndex: updatedItem.virtualIndex
+        };
+      }
+      saveOverlay();
+    }
+
+    function openCard(item) {
+      activeCardRecord = { ...item };
+      document.getElementById('freezePickerPanel').classList.add('hidden');
+      document.getElementById('deletePickerPanel').classList.add('hidden');
+      document.getElementById('customFreezeMonths').value = '';
+      document.getElementById('customFreezeReason').value = '';
+      document.getElementById('customDeleteReason').value = '';
+      setFreezePickerSelection(item.freezeMonths || 1);
+      setFreezeReasonSelection(item.status === 'Замороженный' && item.reason ? item.reason : 'Спам / флуд');
+      setDeleteReasonSelection(item.status === 'Удалённый' && item.reason ? item.reason : 'Нарушение правил');
+      syncCardUI(activeCardRecord);
+      openModal('cardModal');
+    }
+
+    // =========================================================================
+    // СОБЫТИЯ
+    // =========================================================================
+    document.querySelectorAll('[data-close]').forEach(btn => {
+      btn.addEventListener('click', () => closeModal(btn.dataset.close));
+    });
+    ['cardModal', 'addModal', 'editModal', 'profileModal', 'clearModal'].forEach(id => {
+      const el = document.getElementById(id);
+      el.addEventListener('click', (e) => { if (e.target === el) closeModal(id); });
+    });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeAllModals(); });
+
+    let searchTimer;
+    document.getElementById('searchInput').addEventListener('input', () => {
+      clearTimeout(searchTimer);
+      searchTimer = setTimeout(() => { currentPage = 1; render(); }, 180);
+    });
+    document.getElementById('statusFilter').addEventListener('change', () => { currentPage = 1; render(); });
+    document.getElementById('clearSearchBtn').addEventListener('click', () => {
+      document.getElementById('searchInput').value = '';
+      document.getElementById('statusFilter').value = 'ALL';
+      currentPage = 1;
+      render();
+    });
+
+    document.getElementById('pageFirst').addEventListener('click', () => { currentPage = 1; render(); });
+    document.getElementById('pagePrev').addEventListener('click', () => { if (currentPage > 1) { currentPage--; render(); } });
+    document.getElementById('pageNext').addEventListener('click', () => {
+      const tp = getTotalPagesForAllMode();
+      if (currentPage < tp) { currentPage++; render(); }
+    });
+    document.getElementById('pageLast').addEventListener('click', () => { currentPage = getTotalPagesForAllMode(); render(); });
+    document.getElementById('pageJumpForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      if (lastSearchResults !== null) return;
+      const val = parseInt(document.getElementById('pageJumpInput').value, 10);
+      const tp = getTotalPagesForAllMode();
+      if (!isNaN(val) && val >= 1) {
+        currentPage = Math.min(val, tp);
+        render();
+      }
+    });
+
+    // Профиль
+    document.getElementById('profileBtn').addEventListener('click', () => {
+      document.getElementById('profName').value = operatorProfile.name;
+      document.getElementById('profSession').value = operatorProfile.session;
+      document.getElementById('profRole').value = operatorProfile.role;
+      document.getElementById('profStatus').value = operatorProfile.status;
+      openModal('profileModal');
+    });
+    document.getElementById('profileForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      operatorProfile = {
+        name: document.getElementById('profName').value.trim() || 'Администратор',
+        session: (document.getElementById('profSession').value.trim() || 'OP-ADM-01').toUpperCase(),
+        role: document.getElementById('profRole').value.trim() || 'ROOT / АДМИН',
+        status: document.getElementById('profStatus').value
+      };
+      saveProfile();
+      applyProfileToHeader();
+      closeModal('profileModal');
+      showToast(`Профиль сохранён: ${operatorProfile.session}`);
+    });
+
+    // Добавить аккаунт
+    document.getElementById('addBtn').addEventListener('click', () => {
+      document.getElementById('addForm').reset();
+      document.getElementById('newId').value = generateTelegramId();
+      openModal('addModal');
+    });
+    document.getElementById('genIdBtn').addEventListener('click', () => {
+      document.getElementById('newId').value = generateTelegramId();
+    });
+    document.getElementById('addForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const username = normalizeUsername(document.getElementById('newUsername').value);
+      const nick = document.getElementById('newNick').value.trim();
+      const id = document.getElementById('newId').value.trim() || generateTelegramId();
+      const status = document.getElementById('newStatus').value;
+      if (!username || !nick) { showToast('Заполните обязательные поля!'); return; }
+
+      const newRec = {
+        id,
+        nick,
+        username,
+        status,
+        freezeMonths: status === 'Замороженный' ? 1 : null,
+        freezeUntil: status === 'Замороженный' ? calculateFreezeDate(1) : null,
+        isCustom: true
+      };
+      overlay.customAdded.unshift(newRec);
+      saveOverlay();
+      closeModal('addModal');
+      document.getElementById('searchInput').value = '';
+      document.getElementById('statusFilter').value = 'ALL';
+      currentPage = 1;
+      render();
+      showToast(`Добавлен: ${newRec.nick} (${newRec.username})`);
+    });
+
+    // Редактировать
+    document.getElementById('openEditModalBtn').addEventListener('click', () => {
+      if (!activeCardRecord) return;
+      document.getElementById('editUsername').value = activeCardRecord.username;
+      document.getElementById('editNick').value = activeCardRecord.nick;
+      document.getElementById('editId').value = activeCardRecord.id;
+      openModal('editModal');
+    });
+    document.getElementById('editForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      if (!activeCardRecord) return;
+      activeCardRecord.username = normalizeUsername(document.getElementById('editUsername').value);
+      activeCardRecord.nick = document.getElementById('editNick').value.trim();
+      persistRecordChange(activeCardRecord);
+      closeModal('editModal');
+      syncCardUI(activeCardRecord);
+      render();
+      showToast(`Обновлён: ${activeCardRecord.nick}`);
+    });
+
+    // Заморозка
+    document.getElementById('openFreezePickerBtn').addEventListener('click', () => {
+      document.getElementById('deletePickerPanel').classList.add('hidden');
+      document.getElementById('freezePickerPanel').classList.toggle('hidden');
+    });
+    document.getElementById('cancelFreezeBtn').addEventListener('click', () => {
+      document.getElementById('freezePickerPanel').classList.add('hidden');
+    });
+    document.querySelectorAll('.freeze-opt').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.getElementById('customFreezeMonths').value = '';
+        setFreezePickerSelection(btn.dataset.months === 'forever' ? 'forever' : Number(btn.dataset.months));
+      });
+    });
+    document.querySelectorAll('.freeze-reason-opt').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.getElementById('customFreezeReason').value = '';
+        setFreezeReasonSelection(btn.dataset.freezeReason);
+      });
+    });
+    document.getElementById('customFreezeReason').addEventListener('input', (e) => {
+      const val = e.target.value.trim();
+      if (val) setFreezeReasonSelection(val);
+    });
+    document.getElementById('customFreezeMonths').addEventListener('input', (e) => {
+      const val = parseInt(e.target.value, 10);
+      if (!isNaN(val) && val >= 1 && val <= 1200) setFreezePickerSelection(val);
+    });
+    document.getElementById('confirmFreezeBtn').addEventListener('click', () => {
+      if (!activeCardRecord) return;
+      const customRaw = parseInt(document.getElementById('customFreezeMonths').value, 10);
+      const duration = (!isNaN(customRaw) && customRaw >= 1 && customRaw <= 1200) ? customRaw : selectedFreezeMonths;
+      const customReason = document.getElementById('customFreezeReason').value.trim();
+      const reason = customReason || selectedFreezeReason || 'Нарушение правил';
+      activeCardRecord.status = 'Замороженный';
+      activeCardRecord.freezeMonths = duration;
+      activeCardRecord.freezeUntil = calculateFreezeDate(duration);
+      activeCardRecord.reason = reason;
+      persistRecordChange(activeCardRecord);
+      document.getElementById('freezePickerPanel').classList.add('hidden');
+      syncCardUI(activeCardRecord);
+      render();
+      showToast(`${activeCardRecord.nick}: ${formatFreezeFull(activeCardRecord)} (${reason})`);
+    });
+
+    // DELETE ACCOUNT / Восстановить / Удалить из базы
+    document.getElementById('deleteAccountBtn').addEventListener('click', () => {
+      if (!activeCardRecord) return;
+      document.getElementById('freezePickerPanel').classList.add('hidden');
+      document.getElementById('deletePickerPanel').classList.toggle('hidden');
+    });
+    document.getElementById('cancelDeleteBtn').addEventListener('click', () => {
+      document.getElementById('deletePickerPanel').classList.add('hidden');
+    });
+    document.querySelectorAll('.del-reason-opt').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.getElementById('customDeleteReason').value = '';
+        setDeleteReasonSelection(btn.dataset.delReason);
+      });
+    });
+    document.getElementById('customDeleteReason').addEventListener('input', (e) => {
+      const val = e.target.value.trim();
+      if (val) setDeleteReasonSelection(val);
+    });
+    document.getElementById('confirmDeleteBtn').addEventListener('click', () => {
+      if (!activeCardRecord) return;
+      const customReason = document.getElementById('customDeleteReason').value.trim();
+      const reason = customReason || selectedDeleteReason || 'Нарушение правил';
+      activeCardRecord.status = 'Удалённый';
+      activeCardRecord.freezeMonths = null;
+      activeCardRecord.freezeUntil = null;
+      activeCardRecord.reason = reason;
+      persistRecordChange(activeCardRecord);
+      document.getElementById('deletePickerPanel').classList.add('hidden');
+      syncCardUI(activeCardRecord);
+      render();
+      showToast(`${activeCardRecord.nick}: DELETE ACCOUNT (${reason})`);
+    });
+    document.getElementById('restoreAccountBtn').addEventListener('click', () => {
+      if (!activeCardRecord) return;
+      activeCardRecord.status = 'Активный';
+      activeCardRecord.freezeMonths = null;
+      activeCardRecord.freezeUntil = null;
+      activeCardRecord.reason = null;
+      persistRecordChange(activeCardRecord);
+      document.getElementById('freezePickerPanel').classList.add('hidden');
+      document.getElementById('deletePickerPanel').classList.add('hidden');
+      syncCardUI(activeCardRecord);
+      render();
+      showToast(`${activeCardRecord.nick}: восстановлен!`);
+    });
+    document.getElementById('purgeRecordBtn').addEventListener('click', () => {
+      if (!activeCardRecord) return;
+      const id = activeCardRecord.id;
+      if (activeCardRecord.isCustom) {
+        overlay.customAdded = overlay.customAdded.filter(c => c.id !== id);
+      } else {
+        if (!overlay.hiddenIdsSet.has(id)) {
+          overlay.hiddenIds.push(id);
+          overlay.hiddenIdsSet.add(id);
+        }
+        overlay.overrides[id] = { ...activeCardRecord };
+      }
+      saveOverlay();
+      closeModal('cardModal');
+      render();
+      showToast(`ID ${id} удалён из базы`);
+    });
+
+    // Бэкап / Импорт / Очистка (включая профиль оператора)
+    document.getElementById('backupBtn').addEventListener('click', () => {
+      const payload = {
+        customAdded: overlay.customAdded,
+        overrides: overlay.overrides,
+        hiddenIds: overlay.hiddenIds,
+        profile: operatorProfile
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `system_tg_1m_ru_backup_${new Date().toISOString().slice(0, 10)}.json`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast('Бэкап изменений и профиля сохранён');
+    });
+
+    document.getElementById('importInput').addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        try {
+          const parsed = JSON.parse(ev.target.result);
+          const customAdded = Array.isArray(parsed.customAdded) ? parsed.customAdded : [];
+          const overrides = parsed.overrides && typeof parsed.overrides === 'object' ? parsed.overrides : {};
+          const hiddenIds = Array.isArray(parsed.hiddenIds) ? parsed.hiddenIds : [];
+          overlay = { customAdded, overrides, hiddenIds, hiddenIdsSet: new Set(hiddenIds) };
+          saveOverlay();
+          if (parsed.profile && typeof parsed.profile === 'object') {
+            operatorProfile = { ...DEFAULT_PROFILE, ...parsed.profile };
+            saveProfile();
+            applyProfileToHeader();
+          }
+          currentPage = 1;
+          render();
+          showToast(`Импортировано (${customAdded.length} доб., ${Object.keys(overrides).length} ред.)`);
+        } catch (err) {
+          showToast('Ошибка: некорректный JSON файл');
+        }
+      };
+      reader.readAsText(file);
+      e.target.value = '';
+    });
+
+    document.getElementById('clearBtn').addEventListener('click', () => openModal('clearModal'));
+    document.getElementById('confirmResetChangesBtn').addEventListener('click', () => {
+      overlay = { customAdded: [], overrides: {}, hiddenIds: [], hiddenIdsSet: new Set() };
+      saveOverlay();
+      closeModal('clearModal');
+      currentPage = 1;
+      render();
+      showToast('Все изменения сброшены — чистые 1 000 000 записей');
+    });
+    document.getElementById('confirmClearCustomBtn').addEventListener('click', () => {
+      overlay.customAdded = [];
+      saveOverlay();
+      closeModal('clearModal');
+      currentPage = 1;
+      render();
+      showToast('Все добавленные вручную аккаунты удалены');
+    });
+
+    // Старт с восстановлением сохранённого поиска, фильтра и страницы
+    if (uiState.search) document.getElementById('searchInput').value = uiState.search;
+    if (uiState.status) document.getElementById('statusFilter').value = uiState.status;
+    applyProfileToHeader();
+    render();
+  </script>
+</body>
+</html>
