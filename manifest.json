@@ -1,6 +1,7 @@
 {
-  "name": "������� � ���� ������",
-  "short_name": "�������",
+  "name": "СИСТЕМА — База данных",
+  "short_name": "СИСТЕМА",
+  "description": "Виртуальная база данных Telegram аккаунтов",
   "start_url": "./index.html",
   "display": "standalone",
   "background_color": "#0a0c10",
